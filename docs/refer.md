@@ -13,7 +13,7 @@ description: 当前教程对应的项目源码、Spring Boot 官方参考与示�
 
 ## Spring Boot 参考
 
-当前仓库使用 Spring Boot 4.1.0。官方站点的默认版本可能继续升级；分析类名、调用链和条件装配时，应对照依赖版本一致的 `*-sources.jar`。
+当前仓库使用 Spring Boot 4.2.0。官方站点的默认版本可能继续升级；分析类名、调用链和条件装配时，应对照依赖版本一致的 `*-sources.jar`。
 
 - [应用启动与事件](https://docs.spring.io/spring-boot/reference/features/spring-application.html)
 - [外部化配置](https://docs.spring.io/spring-boot/reference/features/external-config.html)
@@ -30,6 +30,6 @@ mvn -Pdocs-check test
 npm run docs:build
 ```
 
-`docs-check` 仅在显式启用时，将示例模块加入 reactor。测试覆盖响应 JSON、配置绑定、正则规则、数据源上下文恢复、锁释放、SM2 往返与摘要计算等行为；不连接真实数据库、Redis、配置中心或外部 Servlet 容器。
+`docs-check` 仅在显式启用时将示例模块加入 reactor。测试覆盖响应 JSON、配置绑定、正则规则、数据源上下文恢复、锁释放、SM2 往返与摘要计算等行为。集成测试在本机回环地址的随机端口启动嵌入式 Tomcat，验证 Spring Cloud 兼容性检查、示例接口和 OpenAPI 文档。测试不连接真实数据库、Redis、配置中心或外部 Servlet 容器。
 
 应用接入时仍需验证自己的依赖组合、网络服务和部署环境。

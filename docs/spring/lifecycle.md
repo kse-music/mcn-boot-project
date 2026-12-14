@@ -4,7 +4,7 @@ description: 当前 Spring Boot 启动事件的时机、监听方式与 MCN 扩�
 
 # 生命周期
 
-本页依据当前依赖的 Spring Boot 4.1.0 `SpringApplication` 与 `EventPublishingRunListener`。六个主要成功启动事件并不等于 Spring 应用只会发布六个事件；上下文、Web 服务器和应用可用性还有各自的事件。
+本页依据当前依赖的 Spring Boot 4.2.0 `SpringApplication` 与 `EventPublishingRunListener`。六个主要成功启动事件并不等于 Spring 应用只会发布六个事件；上下文、Web 服务器和应用可用性还有各自的事件。
 
 ## ApplicationStartingEvent
 

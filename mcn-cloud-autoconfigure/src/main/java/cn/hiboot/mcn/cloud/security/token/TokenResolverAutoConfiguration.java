@@ -3,7 +3,8 @@ package cn.hiboot.mcn.cloud.security.token;
 
 import cn.hiboot.mcn.cloud.client.RestClientAutoConfiguration;
 import cn.hiboot.mcn.core.model.result.RestResp;
-import cn.hiboot.mcn.core.util.McnUtils;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -14,9 +15,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.ResolvableType;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Mono;
@@ -38,20 +38,21 @@ public class TokenResolverAutoConfiguration {
         return new DefaultTokenResolverCache(properties.getAccessValidity());
     }
 
-    @ConditionalOnBean(RestTemplate.class)
+    @ConditionalOnBean(value = RestClient.class, name = "restClient")
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     static class ServletTokenResolverConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
         TokenResolver tokenResolver(TokenResolverCache tokenResolverCache,
-                                    RestTemplate restTemplate,
-                                    RestTemplate loadBalancedRestTemplate,
+                                    @Qualifier("restClient") RestClient restClient,
+                                    @Qualifier("loadBalancedRestClient") ObjectProvider<RestClient> loadBalancedRestClient,
                                     @Value("${token.service}") String tokenService) {
-            RestTemplate restClient = isIp(tokenService) ? restTemplate : loadBalancedRestTemplate;
+            boolean direct = isIp(tokenService);
             String url = tokenUrl(tokenService);
             return apk -> tokenResolverCache.get(apk, () -> {
-                RestResp<LoginRsp> resp = restClient.exchange(restClient.getUriTemplateHandler().expand(url, McnUtils.put("apk", apk)), HttpMethod.GET, null, loginRspType()).getBody();
+                RestClient client = direct ? restClient : loadBalancedRestClient.getObject();
+                RestResp<LoginRsp> resp = client.get().uri(url, apk).retrieve().body(loginRspType());
                 if (resp == null || resp.isFailed()) {
                     return null;
                 }

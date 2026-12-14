@@ -1,5 +1,5 @@
 = MCN Boot
-:project-version: 4.1.0
+:project-version: 4.2.0
 :toc: macro
 :toc-title: Table of Contents
 :toclevels: 2
@@ -7,8 +7,8 @@
 :source-highlighter: highlight.js
 
 image:https://img.shields.io/badge/Java-17%2B-007396[Java 17+]
-image:https://img.shields.io/badge/Spring%20Boot-4.1.0-6DB33F[Spring Boot 4.1.0]
-image:https://img.shields.io/badge/Spring%20Cloud-2025.1.2-6DB33F[Spring Cloud 2025.1.2]
+image:https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F[Spring Boot 4.2.0]
+image:https://img.shields.io/badge/Spring%20Cloud-2026.0.0-6DB33F[Spring Cloud 2026.0.0]
 image:https://img.shields.io/badge/license-Apache%202.0-blue[Apache License 2.0]
 
 MCN Boot is a Java application development toolkit built on Spring Boot and Spring Cloud.
@@ -30,14 +30,17 @@ toc::[]
 |17+
 
 |Spring Boot
-|4.1.0
+|4.2.0
 
 |Spring Cloud
-|2025.1.2
+|2026.0.0
 
 |Spring Cloud Alibaba
 |2025.1.0.0
 |===
+
+The Alibaba and Huawei BOMs remain on their 2025.1 lines. Applications using their
+starters should verify configuration and service discovery with Spring Cloud 2026.0.0.
 
 == Features
 
@@ -46,7 +49,7 @@ toc::[]
 * Shared JSON handling, response models, exception handling, and request parameter processing
 * Extensions for JDBC, JPA, MyBatis, MongoDB, Redis, MinIO, and other common components
 * Web infrastructure for CORS, validation, data integrity, and health checks
-* Extensions for RestTemplate, WebClient, OpenFeign, Spring Security, and OAuth2 Resource Server
+* Extensions for Spring RestClient, WebClient, OpenFeign, Spring Security, and OAuth2 Resource Server
 * OpenAPI documentation based on springdoc-openapi and Knife4j
 
 Optional features are activated only when their corresponding dependencies are present.
@@ -277,7 +280,9 @@ The `docs-check` profile adds the example module only when explicitly selected; 
 reactor excludes it. Use the `test` goal above for verification. Tests cover response
 serialization, documented property binding and activation defaults, Jackson string processing,
 parameter rejection rules, datasource scope cleanup, lock cleanup,
-SM2 round trips and request digest construction. They do not connect to a real database,
+SM2 round trips and request digest construction. An embedded Tomcat test starts on a random
+loopback port and checks Spring Cloud compatibility, a sample endpoint and its OpenAPI
+description. The tests do not connect to a real database,
 Redis, configuration center or external servlet container. Validate those integrations in
 the application's own environment before relying on their behavior.
 

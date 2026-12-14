@@ -4,7 +4,7 @@ description: 当前 MCN 自动配置的启用条件、配置默认值、可编�
 
 # 自动配置
 
-本页对应当前仓库的 MCN Boot 4.1.0。先按[快速开始](../guide/quick-start.md)接入 MCN；可选功能还需要应用显式引入对应依赖。配置属性类中的字段初始值与自动配置缺省时是否启用是两回事，以下按实际条件说明。
+本页对应当前仓库的 MCN Boot 4.2.0。先按[快速开始](../guide/quick-start.md)接入 MCN；可选功能还需要应用显式引入对应依赖。配置属性类中的字段初始值与自动配置缺省时是否启用是两回事，以下按实际条件说明。
 
 ## 统一异常处理
 
@@ -39,6 +39,34 @@ mcn.exception.handler.return-origin-ex-msg=false
 mcn.exception.handler.override-ex-msg=true
 mcn.exception.handler.error-code-msg[400001]=名称不能为空
 ```
+
+## 同步 HTTP 客户端
+
+Servlet 应用引入 `mcn-spring-boot-starter` 和 `org.springframework.boot:spring-boot-starter-restclient` 后，可以注入 Spring 原生的 `org.springframework.web.client.RestClient`。WebFlux 应用继续使用 `WebClient`。
+
+| Bean 名称 | 用途 |
+| --- | --- |
+| `restClient` | 默认客户端，按 URL 直连 |
+| `loadBalancedRestClient` | 按服务名调用。需要引入 `org.springframework.cloud:spring-cloud-starter-loadbalancer` 并启用阻塞式负载均衡 |
+
+两者均可通过定义同名 Bean 覆盖。使用 `@Qualifier("loadBalancedRestClient")` 注入负载均衡客户端。MCN 默认使用以下超时设置，可通过 Spring Boot 的 `org.springframework.boot.restclient.RestClientCustomizer` 定制请求头和拦截器。
+
+```properties
+rest.client.connect-timeout=10s
+rest.client.read-timeout=60s
+```
+
+如果服务以 `RestResp<T>` 返回数据，可以沿用 MCN 的便捷方法。以下示例将注入的 Spring 客户端交给 MCN 处理响应解包。
+
+```java
+var client = cn.hiboot.mcn.core.client.RestClient.builder()
+        .restClient(restClient)
+        .bodyWrapperClass(cn.hiboot.mcn.core.model.result.RestResp.class)
+        .build();
+var names = client.getList("https://api.example.com/names", String.class);
+```
+
+Servlet 的 `TokenResolver` 在 `token.service` 为 IPv4 地址（可带端口）时直连。使用服务名时，需要 `loadBalancedRestClient`，请确认已配置服务发现或自行提供这个 Bean。
 
 ## Swagger配置
 

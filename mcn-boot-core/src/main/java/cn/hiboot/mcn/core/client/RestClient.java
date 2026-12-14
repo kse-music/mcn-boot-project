@@ -5,21 +5,16 @@ import cn.hiboot.mcn.core.exception.ServiceException;
 import cn.hiboot.mcn.core.model.JsonArray;
 import cn.hiboot.mcn.core.model.JsonObject;
 import cn.hiboot.mcn.core.model.result.RestResp;
-import cn.hiboot.mcn.core.util.JacksonUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.ResolvableType;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
-import org.springframework.web.client.RestTemplate;
+import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -35,9 +30,21 @@ public final class RestClient {
 
     private final Logger log = LoggerFactory.getLogger(RestClient.class);
     private final Builder builder;
+    private final org.springframework.web.client.RestClient restClient;
 
     public RestClient(Builder builder) {
         this.builder = builder;
+        this.restClient = builder.restClient != null ? builder.restClient : defaultRestClient();
+    }
+
+    private static org.springframework.web.client.RestClient defaultRestClient() {
+        SimpleModule module = new SimpleModule();
+        module.addDeserializer(JsonObject.class, new JsonObject.JsonObjectDeserializer());
+        module.addDeserializer(JsonArray.class, new JsonArray.JsonArrayDeserializer());
+        var converter = new JacksonJsonHttpMessageConverter(JsonMapper.builder().addModule(module));
+        return org.springframework.web.client.RestClient.builder()
+                .configureMessageConverters(converters -> converters.withJsonConverter(converter))
+                .build();
     }
 
     public <D> D getObject(String url, Class<D> resultClass) {
@@ -245,7 +252,22 @@ public final class RestClient {
     }
 
     public <A, D> D exchange(String url, HttpMethod method, Consumer<HttpHeaders> headersConsumer, ResolvableType resultType, A requestBody, Map<String, Object> uriVariables) {
-        return doExchange(url, method, headersConsumer, resultType, requestBody, uriVariables);
+        var request = restClient.method(method).uri(url, uriVariables != null ? uriVariables : Map.of())
+                .headers(builder.defaultHeaders);
+        if (headersConsumer != null) {
+            request.headers(headersConsumer);
+        }
+        if (requestBody != null) {
+            request.body(requestBody);
+        }
+        var responseType = ParameterizedTypeReference.forType(resultClass(resultType).getType());
+        long startTime = System.currentTimeMillis();
+        var response = request.retrieve().toEntity(responseType);
+        log.debug("{} completed with status {} in {}ms", method, response.getStatusCode(), System.currentTimeMillis() - startTime);
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw ServiceException.newInstance(ExceptionKeys.REMOTE_SERVICE_ERROR);
+        }
+        return response.hasBody() ? extractData(response.getBody()) : null;
     }
 
     private ResolvableType resultClass(ResolvableType resultType) {
@@ -253,69 +275,19 @@ public final class RestClient {
         return wrapperClass == null ? resultType : ResolvableType.forClassWithGenerics(wrapperClass, resultType);
     }
 
-    private <A, D, W> D doExchange(String url, HttpMethod method, Consumer<HttpHeaders> headersConsumer, ResolvableType resultType, A requestBody, Map<String, ?> uriVariables) {
-        if (uriVariables == null) {
-            uriVariables = Collections.emptyMap();
-        }
-        HttpHeaders headers = new HttpHeaders();
-        Consumer<HttpHeaders> consumer = this.builder.defaultHeaders;
-        if (headersConsumer != null) {
-            consumer = consumer.andThen(headersConsumer);
-        }
-        consumer.accept(headers);
-        long startTime = System.currentTimeMillis();
-        ResponseEntity<W> response;
-        try {
-            if (log.isDebugEnabled()) {
-                log.debug("inputParam={}", JacksonUtils.toJson(requestBody));
-            }
-            response = this.builder.restTemplate.exchange(url, method, new HttpEntity<>(requestBody, headers),
-                    ParameterizedTypeReference.forType(resultClass(resultType).getType()), uriVariables);
-            if (log.isDebugEnabled()) {
-                log.debug("url={}, cost time={}ms", url, System.currentTimeMillis() - startTime);
-            }
-        } catch (Exception ex) {
-            log.error("url={}, cost time={}ms, inputParam={}, errorInfo={}", url, System.currentTimeMillis() - startTime, JacksonUtils.toJson(requestBody), ex.getMessage());
-            throw ex;
-        }
-        if (!response.getStatusCode().is2xxSuccessful()) {
-            log.error("url={}, cost time={}ms, inputParam={}, statusCode={}", url, System.currentTimeMillis() - startTime,
-                    JacksonUtils.toJson(requestBody), response.getStatusCode());
-            throw ServiceException.newInstance(ExceptionKeys.REMOTE_SERVICE_ERROR);
-        }
-        return processResponse(response, url, requestBody);
-    }
-
-    private <A, D, W> D processResponse(ResponseEntity<W> responseEntity, String url, A requestBody) {
-        try {
-            if (responseEntity.hasBody()) {
-                D response = extractData(responseEntity.getBody());
-                if (log.isDebugEnabled()) {
-                    log.debug("response={}", JacksonUtils.toJson(response));
-                }
-                return response;
-            }
-            return null;
-        } catch (ServiceException ex) {
-            log.error("url={}, inputParam={}, errorInfo={}", url, JacksonUtils.toJson(requestBody), ex.getMessage());
-            throw ex;
-        }
-    }
-
     @SuppressWarnings("unchecked")
-    private <D, W> D extractData(W body) {
+    private <D> D extractData(Object body) {
         if (this.builder.bodyConverter != null) {
             return (D) this.builder.bodyConverter.apply(body);
         }
-        D result = (D) body;
         if (this.builder.bodyWrapperClass == RestResp.class) {
             RestResp<D> restResp = (RestResp<D>) body;
             if (restResp.isFailed() && this.builder.failFast) {
                 throw ServiceException.newInstance(ExceptionKeys.REMOTE_SERVICE_ERROR, restResp.getErrorInfo());
             }
-            result = restResp.getData();
+            return restResp.getData();
         }
-        return result;
+        return (D) body;
     }
 
     public static Builder builder() {
@@ -334,7 +306,7 @@ public final class RestClient {
 
         private Class<?> bodyWrapperClass;
         private Function<Object, Object> bodyConverter;
-        private RestTemplate restTemplate;
+        private org.springframework.web.client.RestClient restClient;
         private Consumer<HttpHeaders> defaultHeaders = headers -> {};
         private boolean failFast = true;
 
@@ -351,8 +323,8 @@ public final class RestClient {
             return this;
         }
 
-        public Builder restTemplate(RestTemplate restTemplate) {
-            this.restTemplate = restTemplate;
+        public Builder restClient(org.springframework.web.client.RestClient restClient) {
+            this.restClient = restClient;
             return this;
         }
 
@@ -367,23 +339,6 @@ public final class RestClient {
         }
 
         public RestClient build() {
-            if (this.restTemplate == null) {
-                this.restTemplate = new RestTemplate();
-                List<HttpMessageConverter<?>> messageConverters = this.restTemplate.getMessageConverters();
-                for (int i = 0; i < messageConverters.size(); i++) {
-                    HttpMessageConverter<?> messageConverter = messageConverters.get(i);
-                    if (messageConverter instanceof JacksonJsonHttpMessageConverter jackson) {
-                        SimpleModule module = new SimpleModule();
-                        module.addDeserializer(JsonObject.class, new JsonObject.JsonObjectDeserializer());
-                        module.addDeserializer(JsonArray.class, new JsonArray.JsonArrayDeserializer());
-                        JacksonJsonHttpMessageConverter replacement = new JacksonJsonHttpMessageConverter(
-                                jackson.getMapper().rebuild().addModule(module).build());
-                        replacement.setSupportedMediaTypes(jackson.getSupportedMediaTypes());
-                        messageConverters.set(i, replacement);
-                        break;
-                    }
-                }
-            }
             return new RestClient(this);
         }
 

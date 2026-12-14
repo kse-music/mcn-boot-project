@@ -1,20 +1,21 @@
 package cn.hiboot.mcn.cloud.client;
 
 import io.netty.channel.ChannelOption;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.restclient.RestTemplateBuilder;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.cloud.client.loadbalancer.DeferringLoadBalancerInterceptor;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.cloud.client.loadbalancer.reactive.DeferringLoadBalancerExchangeFilterFunction;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.netty.http.client.HttpClient;
 
@@ -24,43 +25,46 @@ import reactor.netty.http.client.HttpClient;
  * @author DingHao
  * @since 2023/1/3 14:58
  */
-@AutoConfiguration(afterName = {"org.springframework.boot.restclient.autoconfigure.RestTemplateAutoConfiguration", "org.springframework.cloud.client.loadbalancer.reactive.LoadBalancerBeanPostProcessorAutoConfiguration"})
+@AutoConfiguration(afterName = {
+        "org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration",
+        "org.springframework.cloud.client.loadbalancer.LoadBalancerAutoConfiguration",
+        "org.springframework.cloud.client.loadbalancer.reactive.LoadBalancerBeanPostProcessorAutoConfiguration"
+})
 @EnableConfigurationProperties(RestClientProperties.class)
 public class RestClientAutoConfiguration {
 
-    @ConditionalOnClass(RestTemplate.class)
-    @ConditionalOnBean(RestTemplateBuilder.class)
+    @ConditionalOnClass({RestClient.class, ClientHttpRequestFactoryBuilder.class})
+    @ConditionalOnBean({RestClient.Builder.class, ClientHttpRequestFactoryBuilder.class, HttpClientSettings.class})
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    @Import(ServletClientConfiguration.LoadBalancedClientConfiguration.class)
     static class ServletClientConfiguration {
 
-        private final RestClientProperties properties;
-        private final ObjectProvider<RestTemplateBuilderCustomizer> restTemplateBuilderCustomizers;
+        private final RestClient.Builder builder;
 
-        public ServletClientConfiguration(RestClientProperties properties, ObjectProvider<RestTemplateBuilderCustomizer> restTemplateBuilderCustomizers) {
-            this.properties = properties;
-            this.restTemplateBuilderCustomizers = restTemplateBuilderCustomizers;
+        ServletClientConfiguration(RestClient.Builder builder, ClientHttpRequestFactoryBuilder<?> factoryBuilder,
+                                   HttpClientSettings settings, RestClientProperties properties) {
+            var clientSettings = settings.withTimeouts(properties.getConnectTimeout(), properties.getReadTimeout());
+            this.builder = builder.clone().requestFactory(factoryBuilder.build(clientSettings));
         }
 
         @Bean
-        @ConditionalOnMissingBean(name = "restTemplate")
-        RestTemplate restTemplate(RestTemplateBuilder builder) {
-            return restTemplate0(builder);
+        @ConditionalOnMissingBean(name = "restClient")
+        RestClient restClient() {
+            return builder.build();
         }
 
-        private RestTemplate restTemplate0(RestTemplateBuilder builder) {
-            RestTemplateBuilder configuredBuilder = builder
-                    .readTimeout(properties.getReadTimeout())
-                    .connectTimeout(properties.getConnectTimeout());
-            restTemplateBuilderCustomizers.orderedStream().forEach(b -> b.custom(configuredBuilder));
-            return configuredBuilder.build();
-        }
+        @ConditionalOnClass(DeferringLoadBalancerInterceptor.class)
+        @ConditionalOnBean(DeferringLoadBalancerInterceptor.class)
+        static class LoadBalancedClientConfiguration {
 
-        @Bean
-        @LoadBalanced
-        @ConditionalOnClass(LoadBalanced.class)
-        @ConditionalOnMissingBean(name = "loadBalancedRestTemplate")
-        RestTemplate loadBalancedRestTemplate(RestTemplateBuilder builder) {
-            return restTemplate0(builder);
+            @Bean(defaultCandidate = false)
+            @LoadBalanced
+            @ConditionalOnMissingBean(name = "loadBalancedRestClient")
+            RestClient loadBalancedRestClient(ServletClientConfiguration clients,
+                                              DeferringLoadBalancerInterceptor interceptor) {
+                return clients.builder.clone().requestInterceptor(interceptor).build();
+            }
+
         }
 
     }

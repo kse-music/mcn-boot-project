@@ -4,6 +4,7 @@ const base = '/mcn/'
 
 export default defineConfig({
   base,
+  srcExclude: ['examples/target/**'],
   lang: 'zh-CN',
   title: 'MCN Boot',
   description: '基于 Spring Boot 与 Spring Cloud 的 Java 开发工具包。把通用配置留给工具，把创造留给开发者。',

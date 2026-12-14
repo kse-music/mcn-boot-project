@@ -20,7 +20,7 @@ description: 从一份 Maven 配置开始，构建并运行第一个 MCN Boot �
 <parent>
     <groupId>cn.hiboot.mcn</groupId>
     <artifactId>mcn-boot-starter-parent</artifactId>
-    <version>4.1.0</version>
+    <version>4.2.0</version>
 </parent>
 ```
 

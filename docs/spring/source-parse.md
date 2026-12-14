@@ -4,7 +4,7 @@ description: 以当前依赖源码理解配置解析、日志初始化和自动�
 
 # 源码解读
 
-这里解释当前 Spring Boot 4.1.0 与 MCN 的相关调用链。自动配置数量、元数据条数和最终 Bean 数量取决于应用依赖和配置，不应使用某次调试结果作为固定规则。
+这里解释当前 Spring Boot 4.2.0 与 MCN 的相关调用链。自动配置数量、元数据条数和最终 Bean 数量取决于应用依赖和配置，不应使用某次调试结果作为固定规则。
 
 ## 配置解析
 
@@ -20,7 +20,7 @@ SpringApplication.run
       → McnEnvironmentPostProcessor
 ```
 
-Boot 的后处理器除 Config Data 外，还可能处理系统环境、随机值、`SPRING_APPLICATION_JSON` 等。具体参与者由当前 classpath 中的 `spring.factories` 决定；Spring Boot 4.1 的部分实现已迁移到 `org.springframework.boot.support` 包，旧版本的类名列表不能直接当作当前清单。
+Boot 的后处理器除 Config Data 外，还可能处理系统环境、随机值、`SPRING_APPLICATION_JSON` 等。具体参与者由当前 classpath 中的 `spring.factories` 决定。Spring Boot 4.2 的 `EnvironmentPostProcessorApplicationListener` 位于 `org.springframework.boot.support` 包。
 
 ### Config Data
 
@@ -39,7 +39,7 @@ Boot 的后处理器除 Config Data 外，还可能处理系统环境、随机�
 
 `spring.application.json` 或 `SPRING_APPLICATION_JSON` 中的 JSON 会转换成属性源。当前 `JsonParserFactory` 按 Jackson 3、Gson、内置 Basic 解析器的顺序选择实现，没有旧文档所写的 YAML JSON 解析器分支。
 
-JSON 属性源插入位置与环境中已有的属性源有关，不能一概写成优先级最高；例如命令行属性可以覆盖它。
+Spring Boot 4.2 会将 JSON 中值为 `null`、空对象或空数组的属性映射为空字符串。命令行属性仍可覆盖 JSON 属性源中的值。
 
 `${random.int(11,22)}` 表示下界包含、上界不包含的随机整数；这些随机属性不适合作为需要跨进程稳定的业务配置。
 
