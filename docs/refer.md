@@ -13,7 +13,7 @@ description: 当前教程对应的项目源码、Spring Boot 官方参考与示�
 
 ## Spring Boot 参考
 
-当前仓库使用 Spring Boot 4.2.0。官方站点的默认版本可能继续升级；分析类名、调用链和条件装配时，应对照依赖版本一致的 `*-sources.jar`。
+当前仓库使用 Spring Boot 4.2.1。官方站点的默认版本可能继续升级；分析类名、调用链和条件装配时，应对照依赖版本一致的 `*-sources.jar`。
 
 - [应用启动与事件](https://docs.spring.io/spring-boot/reference/features/spring-application.html)
 - [外部化配置](https://docs.spring.io/spring-boot/reference/features/external-config.html)

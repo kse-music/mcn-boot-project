@@ -47,8 +47,8 @@
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <mybatis-spring-boot.version>4.1.0</mybatis-spring-boot.version>
         <minio.version>8.6.0</minio.version>
-        <spring-boot.version>4.2.0</spring-boot.version>
-        <spring-cloud.version>2026.0.0</spring-cloud.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
         <spring-cloud-alibaba.version>2025.1.0.0</spring-cloud-alibaba.version>
         <spring-cloud-huawei.version>1.11.15-2025.1.x</spring-cloud-huawei.version>
         <springdoc.version>3.2.1</springdoc.version>

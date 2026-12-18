@@ -1,5 +1,5 @@
 = MCN Boot
-:project-version: 4.2.0
+:project-version: 4.2.1
 :toc: macro
 :toc-title: Table of Contents
 :toclevels: 2
@@ -7,8 +7,8 @@
 :source-highlighter: highlight.js
 
 image:https://img.shields.io/badge/Java-17%2B-007396[Java 17+]
-image:https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F[Spring Boot 4.2.0]
-image:https://img.shields.io/badge/Spring%20Cloud-2026.0.0-6DB33F[Spring Cloud 2026.0.0]
+image:https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F[Spring Boot 4.2.1]
+image:https://img.shields.io/badge/Spring%20Cloud-2026.0.1-6DB33F[Spring Cloud 2026.0.1]
 image:https://img.shields.io/badge/license-Apache%202.0-blue[Apache License 2.0]
 
 MCN Boot is a Java application development toolkit built on Spring Boot and Spring Cloud.
@@ -30,17 +30,17 @@ toc::[]
 |17+
 
 |Spring Boot
-|4.2.0
+|4.2.1
 
 |Spring Cloud
-|2026.0.0
+|2026.0.1
 
 |Spring Cloud Alibaba
 |2025.1.0.0
 |===
 
 The Alibaba and Huawei BOMs remain on their 2025.1 lines. Applications using their
-starters should verify configuration and service discovery with Spring Cloud 2026.0.0.
+starters should verify configuration and service discovery with Spring Cloud 2026.0.1.
 
 == Features
 

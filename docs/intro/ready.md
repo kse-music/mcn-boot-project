@@ -29,9 +29,9 @@ mvn -version
 
 | 组件 | 版本 |
 | --- | --- |
-| MCN Boot | 4.2.0 |
-| Spring Boot | 4.2.0 |
-| Spring Cloud | 2026.0.0 |
+| MCN Boot | 4.2.1 |
+| Spring Boot | 4.2.1 |
+| Spring Cloud | 2026.0.1 |
 | Spring Cloud Alibaba | 2025.1.0.0 |
 
 ::: tip 使用源码版本

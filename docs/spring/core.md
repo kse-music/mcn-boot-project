@@ -1,10 +1,10 @@
 ---
-description: 以当前 Spring Boot 4.2.0 依赖为基线，理解启动扩展点与条件装配。
+description: 以当前 Spring Boot 4.2.1 依赖为基线，理解启动扩展点与条件装配。
 ---
 
 # 核心组件
 
-本章以仓库管理的 Spring Boot 4.2.0 为基线。框架内部类的包名和实现细节可能随版本变化，排查时应使用与依赖版本一致的源码包。
+本章以仓库管理的 Spring Boot 4.2.1 为基线。框架内部类的包名和实现细节可能随版本变化，排查时应使用与依赖版本一致的源码包。
 
 ## spring.factories
 
@@ -35,7 +35,7 @@ MCN 在这里注册 `McnBeanFactoryRegistryPostProcessor`。当 `swagger.enabled
 
 ## EnvironmentPostProcessor
 
-Spring Boot 4.2.0 的接口是 `org.springframework.boot.EnvironmentPostProcessor`。它在准备环境时运行，可以添加属性源；执行顺序决定了能否读取此前加载的配置。
+Spring Boot 4.2.1 的接口是 `org.springframework.boot.EnvironmentPostProcessor`。它在准备环境时运行，可以添加属性源；执行顺序决定了能否读取此前加载的配置。
 
 当前负责调度环境后处理器的监听器位于 `org.springframework.boot.support.EnvironmentPostProcessorApplicationListener`。MCN 的后处理器在标准 Config Data 处理之后追加补充属性源，具体见[扩展模块](../function/extension.md)。
 
@@ -53,7 +53,7 @@ Boot 的 `DefaultBootstrapContext` 用于启动早期共享对象，在应用上
 
 ## AutoConfigurationImportFilter
 
-自动配置导入前的快速过滤扩展。Spring Boot 4.2.0 的 `spring.factories` 包含 `OnBeanCondition`、`OnClassCondition` 和 `OnWebApplicationCondition`；MCN 还注册了 `OnMissingPrimaryDataSource`。
+自动配置导入前的快速过滤扩展。Spring Boot 4.2.1 的 `spring.factories` 包含 `OnBeanCondition`、`OnClassCondition` 和 `OnWebApplicationCondition`；MCN 还注册了 `OnMissingPrimaryDataSource`。
 
 常见条件包括：
 

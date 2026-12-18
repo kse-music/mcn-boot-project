@@ -25,7 +25,7 @@ description: 通过 Parent POM 或 BOM 管理依赖版本，按应用需要组�
         <dependency>
             <groupId>cn.hiboot.mcn</groupId>
             <artifactId>mcn-boot-dependencies</artifactId>
-            <version>4.2.0</version>
+            <version>4.2.1</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -54,8 +54,8 @@ BOM 管理依赖版本。使用 BOM 时，请自行保留并配置应用需要�
 | mapstruct                            | mapstruct.version            |   1.5.5.Final    |
 | mybatis-spring-boot-starter          | mybatis-spring-boot.version  |      4.1.0       |
 | minio                                | minio.version                |      8.6.0       |
-| spring-boot-dependencies             | spring-boot.version          |      4.2.0       |
-| spring-cloud-dependencies            | spring-cloud.version         |     2026.0.0     |
+| spring-boot-dependencies             | spring-boot.version          |      4.2.1       |
+| spring-cloud-dependencies            | spring-cloud.version         |     2026.0.1     |
 | spring-cloud-alibaba-dependencies    | spring-cloud-alibaba.version |    2025.1.0.0    |
 | spring-cloud-huawei-bom              | spring-cloud-huawei.version  | 1.11.15-2025.1.x |
 | springdoc-openapi-starter-webmvc-ui  | springdoc.version            |      3.2.1       |
@@ -63,5 +63,5 @@ BOM 管理依赖版本。使用 BOM 时，请自行保留并配置应用需要�
 | xxl-job-core                         | xxl-job.version              |      3.2.0       |
 
 ::: warning Spring Cloud 扩展
-当前保留 Spring Cloud Huawei 的 2025.1 系列 BOM。使用这些组件时，请在应用中验证注册发现、配置加载等功能与 Spring Cloud 2026.0.0 的兼容性。
+当前保留 Spring Cloud Huawei 的 2025.1 系列 BOM。使用这些组件时，请在应用中验证注册发现、配置加载等功能与 Spring Cloud 2026.0.1 的兼容性。
 :::
